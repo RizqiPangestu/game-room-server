@@ -1,0 +1,7 @@
+/bin/
+/server
+*.test
+*.out
+.env
+.env.*
+AGENTS.md
