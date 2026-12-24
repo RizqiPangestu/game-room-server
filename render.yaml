@@ -1,0 +1,23 @@
+# Render Blueprint: one free web service running the game room server.
+# Set up once: Render dashboard > New > Blueprint > pick this repository. Render asks for the values marked
+# `sync: false` and then deploys on every push to the default branch.
+services:
+  - type: web
+    name: game-room-server
+    runtime: go
+    plan: free
+    # Close to the website's players (it runs in Singapore too).
+    region: singapore
+    # A failing test stops the deploy, so broken rules never go live.
+    buildCommand: go test ./... && go build -trimpath -ldflags="-s -w" -o bin/server ./cmd/server
+    startCommand: ./bin/server
+    healthCheckPath: /
+    envVars:
+      # Websites that may connect, comma-separated, without a path, e.g. https://example.com
+      - key: ALLOWED_ORIGINS
+        sync: false
+      # Wordbound accounts (optional): the same values as on the website. Without them everyone plays as a guest.
+      - key: WORDBOUND_SHEET_WEBAPP_URL
+        sync: false
+      - key: WORDBOUND_SHEET_TOKEN
+        sync: false
