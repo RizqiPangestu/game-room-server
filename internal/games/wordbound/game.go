@@ -58,8 +58,8 @@ func (g *Game) Parse(raw []byte) (port.Message[clientMessage], bool) {
 }
 
 // LoadPlayer implements port.Game. It reads what a player brings to PvP from their saved adventure: their hero,
-// equipped charms, the active pet, and their gold. ok is false if the login fails, or the save isn't at
-// saveVersion with a known hero.
+// stats, equipped charms, the active pet, and their gold. ok is false if the login fails, or the save isn't at
+// saveVersion with a known hero and some HP.
 func (g *Game) LoadPlayer(ctx context.Context, auth port.Auth) (*Profile, bool) {
 	if !g.accounts.Enabled() {
 		return nil, false
@@ -71,11 +71,11 @@ func (g *Game) LoadPlayer(ctx context.Context, auth port.Auth) (*Profile, bool) 
 	}
 
 	save := acc.Data
-	if save.Version != saveVersion || !isHero(save.Hero) {
+	if save.Version != saveVersion || !isHero(save.Hero) || save.MaxHP < 1 {
 		return nil, false
 	}
 
-	loadout := Loadout{Charms: equippedCharms(save), Pet: activePet(save)}
+	loadout := Loadout{Charms: equippedCharms(save), Pet: activePet(save), Stats: stats(save)}
 	return &Profile{
 		Username: acc.Username,
 		Gold:     save.Gold,

@@ -31,11 +31,11 @@ const maxData = 45_000
 
 var (
 	// errBadSession means the saved login isn't valid (any more).
-	errBadSession = errors.New("sheets: login not valid")
+	errBadSession = port.ErrBadSession
 	// errUnavailable means the sheet can't be reached or isn't set up.
-	errUnavailable = errors.New("sheets: accounts unavailable")
+	errUnavailable = port.ErrUnavailable
 	// errTooBig means the saved game wouldn't fit in a cell.
-	errTooBig = errors.New("sheets: saved game too big")
+	errTooBig = port.ErrInvalid
 )
 
 // Accounts implements port.Accounts on a Google Sheet. DataT is the game's form of the saved game; the Data
@@ -166,15 +166,15 @@ func (a *Accounts[DataT]) AddGold(ctx context.Context, username string, delta fl
 	return gold, nil
 }
 
-// updateRequest asks the Web App to change one row.
+// updateRequest asks the Web App to add a row ("create") or change one ("update").
 type updateRequest struct {
 	SheetName    string   `json:"sheetName"`
 	Action       string   `json:"action"`
 	ColumnNames  []string `json:"columnNames"`
 	Rows         []string `json:"rows"`
 	Token        string   `json:"token"`
-	UpdateColumn string   `json:"updateColumn"`
-	UpdateValue  string   `json:"updateValue"`
+	UpdateColumn string   `json:"updateColumn,omitempty"`
+	UpdateValue  string   `json:"updateValue,omitempty"`
 }
 
 // response is what the Web App answers. Cells are raw JSON: the sheet may hold text or numbers.

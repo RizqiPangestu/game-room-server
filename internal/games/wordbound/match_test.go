@@ -462,3 +462,52 @@ func TestEventJSON(t *testing.T) {
 		t.Errorf("tile %s", tile)
 	}
 }
+
+/* ------------------------------------------------------------------ stats from the adventure */
+
+func TestAdventureStatsComeAlong(t *testing.T) {
+	strong := Loadout{Charms: []Charm{}, Stats: &Stats{Level: 30, MaxHP: 250, Power: 2, Armor: 0.3, Crit: 0.1, Luck: 0.1}}
+	r := createRound(pips, 0, dict, english, rand.Float64, [2]Loadout{strong, noLoadout()})
+	for i := range r.Fighters {
+		r.Fighters[i].Board = tiles("castlegarden")
+	}
+
+	// HP is the adventure's max HP, longer by pvpHP like everyone's; a guest has the hero's own.
+	if r.Fighters[0].MaxHP != 288 || r.Fighters[0].HP != 288 || r.Fighters[1].MaxHP != 115 {
+		t.Fatalf("HP %d/%d and %d", r.Fighters[0].HP, r.Fighters[0].MaxHP, r.Fighters[1].MaxHP)
+	}
+
+	// The hero's stats come on top, as in the adventure.
+	s := r.Fighters[0].Stats
+	near := func(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
+	if !near(s.Power, 2) || !near(s.Armor, 0.3) || !near(s.Crit, 0.24) || !near(s.TileChance, 0.17) {
+		t.Fatalf("stats %+v", s)
+	}
+
+	guest := round(pips)
+	plain := wordEvent(t, playWord(guest, castle, dict, unlucky).Events).Damage
+	strongHit := wordEvent(t, playWord(r, castle, dict, unlucky).Events).Damage
+	if want := int(math.Round(float64(plain) * 2)); strongHit < want-1 || strongHit > want+1 {
+		t.Fatalf("strong word did %d, want about %d (a guest's does %d)", strongHit, want, plain)
+	}
+
+	r.Turn = 1
+	blocked := wordEvent(t, playWord(r, castle, dict, unlucky).Events).Damage
+	if want := int(math.Round(float64(plain) * 0.7)); blocked < want-1 || blocked > want+1 {
+		t.Fatalf("armor let %d through, want about %d", blocked, want)
+	}
+}
+
+func TestStatsAreNotCapped(t *testing.T) {
+	huge := Loadout{Charms: []Charm{}, Stats: &Stats{MaxHP: 5000, Power: 40, Armor: 0.95, Crit: 2, Luck: 1}}
+	r := createRound(pips, 0, dict, english, rand.Float64, [2]Loadout{huge, noLoadout()})
+	if r.Fighters[0].MaxHP != 5750 {
+		t.Fatalf("max HP %d", r.Fighters[0].MaxHP)
+	}
+
+	r.Fighters[0].Board = tiles("castlegarden")
+	// Crit above 1: every word is a critical hit.
+	if w := wordEvent(t, playWord(r, castle, dict, unlucky).Events); !w.Crit {
+		t.Fatal("no crit")
+	}
+}

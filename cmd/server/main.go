@@ -19,9 +19,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/RizqiPangestu/game-room-server/internal/adapter/accountapi"
 	"github.com/RizqiPangestu/game-room-server/internal/adapter/sheets"
 	"github.com/RizqiPangestu/game-room-server/internal/adapter/websocket"
+	"github.com/RizqiPangestu/game-room-server/internal/core/account"
 	"github.com/RizqiPangestu/game-room-server/internal/core/lobby"
+	"github.com/RizqiPangestu/game-room-server/internal/games/snackrumble"
 	"github.com/RizqiPangestu/game-room-server/internal/games/wordbound"
 )
 
@@ -46,8 +49,17 @@ func main() {
 		log.Fatal(err)
 	}
 
+	snackRumble := snackrumble.New(snackrumble.Defaults)
+	snackRumbleHub, err := lobby.New(lobby.Defaults, snackRumble)
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	mux := http.NewServeMux()
 	mux.Handle("/", websocket.Handler(hub, origins))
+	mux.Handle("/"+snackRumble.ID(), websocket.Handler(snackRumbleHub, origins))
+	// The account API for Wordbound's website: sign up, log in, load and save the adventure.
+	mux.Handle("/"+game.ID()+"/account", accountapi.Handler(account.New(accounts), origins))
 	srv := &http.Server{Addr: ":" + port, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -65,13 +77,14 @@ func main() {
 		accountsOn = wordbound.ID
 	}
 
-	log.Printf("Game room server on port %s; games: %s; allowed sites: %s; accounts: %s", port, game.ID(), sites, accountsOn)
+	log.Printf("Game room server on port %s; games: %s, %s; allowed sites: %s; accounts: %s", port, game.ID(), snackRumble.ID(), sites, accountsOn)
 
 	// Hosts send SIGTERM before they stop an instance.
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)
 	<-stop
 	hub.Stop()
+	snackRumbleHub.Stop()
 	ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
 	defer cancel()
 	_ = srv.Shutdown(ctx)

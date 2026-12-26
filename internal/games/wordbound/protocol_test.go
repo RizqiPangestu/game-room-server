@@ -140,6 +140,7 @@ func TestProfileFromSave(t *testing.T) {
 		Charms:   map[CharmID]int{"eagle": 2, "fang": 1, "sun": 3, "bell": 1, "quill": 4},
 		Equipped: []CharmID{"eagle", "venom", "quill", "fang", "sun", "bell"},
 		Pets:     map[PetID]int{"bloom": 2}, Pet: "bloom",
+		Level: 23, MaxHP: 250, Power: 2.4, Armor: 0.3, Crit: 0.21, Luck: 0.1,
 	}
 
 	p, ok := profileFromSave(t, save)
@@ -148,7 +149,10 @@ func TestProfileFromSave(t *testing.T) {
 	}
 
 	// venom isn't owned and quill's rank isn't one, so they are skipped; only three are taken.
-	want := Loadout{Charms: []Charm{{"eagle", 2}, {"fang", 1}, {"sun", 3}}, Pet: &Pet{"bloom", 2}}
+	want := Loadout{
+		Charms: []Charm{{"eagle", 2}, {"fang", 1}, {"sun", 3}}, Pet: &Pet{"bloom", 2},
+		Stats: &Stats{Level: 23, MaxHP: 250, Power: 2.4, Armor: 0.3, Crit: 0.21, Luck: 0.1},
+	}
 	if p.Gold != 120 || p.Hero != "bodo" || !reflect.DeepEqual(p.Loadout, want) || p.Username != "tari" {
 		t.Fatalf("profile %+v", p)
 	}
@@ -156,10 +160,10 @@ func TestProfileFromSave(t *testing.T) {
 
 func TestProfileSkipsPetsItCantUse(t *testing.T) {
 	cases := map[string]Save{
-		"no pet":      {Version: saveVersion, Hero: "pip", Pets: map[PetID]int{"bloom": 2}},
-		"unknown pet": {Version: saveVersion, Hero: "pip", Pets: map[PetID]int{"dragon": 2}, Pet: "dragon"},
-		"not owned":   {Version: saveVersion, Hero: "pip", Pet: "bloom"},
-		"bad level":   {Version: saveVersion, Hero: "pip", Pets: map[PetID]int{"bloom": 4}, Pet: "bloom"},
+		"no pet":      {Version: saveVersion, Hero: "pip", MaxHP: 100, Pets: map[PetID]int{"bloom": 2}},
+		"unknown pet": {Version: saveVersion, Hero: "pip", MaxHP: 100, Pets: map[PetID]int{"dragon": 2}, Pet: "dragon"},
+		"not owned":   {Version: saveVersion, Hero: "pip", MaxHP: 100, Pet: "bloom"},
+		"bad level":   {Version: saveVersion, Hero: "pip", MaxHP: 100, Pets: map[PetID]int{"bloom": 4}, Pet: "bloom"},
 	}
 
 	for name, save := range cases {
@@ -172,11 +176,12 @@ func TestProfileSkipsPetsItCantUse(t *testing.T) {
 
 func TestProfileRefusesOtherSaves(t *testing.T) {
 	cases := map[string]Save{
-		"no version":     {Hero: "pip"},
-		"old version":    {Version: saveVersion - 1, Hero: "pip"},
-		"future version": {Version: saveVersion + 1, Hero: "pip"},
-		"no hero":        {Version: saveVersion},
-		"unknown hero":   {Version: saveVersion, Hero: "constructor"},
+		"no version":     {Hero: "pip", MaxHP: 100},
+		"old version":    {Version: saveVersion - 1, Hero: "pip", MaxHP: 100},
+		"future version": {Version: saveVersion + 1, Hero: "pip", MaxHP: 100},
+		"no hero":        {Version: saveVersion, MaxHP: 100},
+		"unknown hero":   {Version: saveVersion, Hero: "constructor", MaxHP: 100},
+		"no HP":          {Version: saveVersion, Hero: "pip"},
 	}
 
 	for name, save := range cases {
