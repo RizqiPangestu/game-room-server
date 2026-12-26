@@ -9,7 +9,7 @@ import (
 // Plain functions that take a state and return a new one plus what happened, so they can be tested and
 // simulated without a network. Nothing here writes text: each client turns events into its own words.
 //
-// Logged-in players bring the charms and pet of their adventure (Loadout). They work as in the adventure,
+// Logged-in players bring the stats, charms and pet of their adventure (Loadout). They work as in the adventure,
 // with "an enemy hits you" meaning the other player's word. Pocket has no items to find in PvP, so it
 // enchants letters instead.
 
@@ -37,10 +37,41 @@ type Pet struct {
 	Level int   `json:"level"`
 }
 
+// Stats are a logged-in player's stats as their adventure saved them: what level-ups, upgrades and bosses gave.
+// The hero's own stats come on top, as in the adventure. Nothing is capped.
+type Stats struct {
+	Level int     `json:"level"`
+	MaxHP float64 `json:"maxHp"`
+	// Word damage multiplier.
+	Power float64 `json:"power"`
+	// Share of the other player's word damage blocked.
+	Armor float64 `json:"armor"`
+	// Extra critical-hit chance.
+	Crit float64 `json:"crit"`
+	// Extra chance for a new letter to arrive enchanted.
+	Luck float64 `json:"luck"`
+}
+
 // Loadout is what a player brings from their adventure. Guests bring nothing.
 type Loadout struct {
 	Charms []Charm `json:"charms"`
 	Pet    *Pet    `json:"pet"`
+	// nil for a guest, who fights with the hero's own stats.
+	Stats *Stats `json:"stats"`
+}
+
+// fighterStats is a hero's stats with a logged-in player's adventure stats added, as the adventure adds them.
+func fighterStats(id HeroID, s *Stats) Hero {
+	h := heroes[id]
+	if s != nil {
+		h.HP = s.MaxHP
+		h.Power *= s.Power
+		h.Armor += s.Armor
+		h.Crit += s.Crit
+		h.TileChance += s.Luck
+	}
+
+	return h
 }
 
 // noLoadout is a guest's loadout.
@@ -67,7 +98,9 @@ type Shield struct {
 
 // Fighter is one side of a round. Pointers are never changed in place: a change makes a new value.
 type Fighter struct {
-	Hero   HeroID
+	Hero HeroID
+	// The hero's stats, with a logged-in player's adventure stats added.
+	Stats  Hero
 	Charms []Charm
 	Pet    *Pet
 	// Turns until the pet acts.
@@ -109,7 +142,8 @@ type Step struct {
 }
 
 func makeFighter(hero HeroID, loadout Loadout, dict *Dictionary, lang Lang, rng Rng) Fighter {
-	maxHP := int(math.Round(heroes[hero].HP * pvpHP))
+	stats := fighterStats(hero, loadout.Stats)
+	maxHP := int(math.Round(stats.HP * pvpHP))
 	// Up to 7 boards are dealt until one has a word on it.
 	var board []Tile
 	for i := 0; i < 7; i++ {
@@ -133,7 +167,7 @@ func makeFighter(hero HeroID, loadout Loadout, dict *Dictionary, lang Lang, rng 
 		charms = []Charm{}
 	}
 
-	return Fighter{Hero: hero, Charms: charms, Pet: loadout.Pet, PetCD: petCD, HP: maxHP, MaxHP: maxHP, Board: board}
+	return Fighter{Hero: hero, Stats: stats, Charms: charms, Pet: loadout.Pet, PetCD: petCD, HP: maxHP, MaxHP: maxHP, Board: board}
 }
 
 // createRound deals both boards. Going second is made up for with one enchanted tile.
@@ -164,7 +198,7 @@ func proc(f *Fighter, id CharmID, rng Rng) (float64, bool) {
 		// The chance of an unknown charm or rank is 0. Lucky heroes get more, but never above 1.
 		chance := 0.0
 		if charm, ok := charms[id]; ok && c.Rank >= 1 && c.Rank <= 3 {
-			chance = min(1, charm.chance[c.Rank-1]*heroes[f.Hero].CharmLuck)
+			chance = min(1, charm.chance[c.Rank-1]*f.Stats.CharmLuck)
 		}
 
 		if rng() >= chance {
@@ -250,7 +284,7 @@ func playWord(round Round, ids []int, dict *Dictionary, rng Rng) Step {
 	seat := round.Turn
 	me := round.Fighters[seat]
 	foe := round.Fighters[other(seat)]
-	hero := heroes[me.Hero]
+	hero := me.Stats
 	tiles := pickTiles(me.Board, ids)
 	if tiles == nil {
 		panic("PlayWord needs a word that passed CheckWord")
@@ -292,7 +326,7 @@ func playWord(round Round, ids []int, dict *Dictionary, rng Rng) Step {
 		if stacks > 0 {
 			dmg *= 1 + shatterBonus*float64(stacks)
 		} else {
-			dmg *= 1 - heroes[foe.Hero].Armor
+			dmg *= 1 - foe.Stats.Armor
 		}
 
 		if c := attrs.Get(crit); c > 0 {

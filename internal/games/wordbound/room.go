@@ -364,7 +364,7 @@ func (r *room) seated(p *player) bool {
 	return r.players[0] == p || r.players[1] == p
 }
 
-// refreshThenReady reads the account again, so the charms, pet and gold are the ones it has now.
+// refreshThenReady reads the account again, so the stats, charms, pet and gold are the ones it has now.
 func (r *room) refreshThenReady(p *player) {
 	auth := p.account.Auth
 	p.checking = true

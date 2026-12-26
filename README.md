@@ -31,12 +31,16 @@ flowchart LR
 | `internal/core/port` | The interfaces: `Game`, `Room`, `Client`, `Conn`, `Accounts`. Nothing depends on a concrete type. `Game`, `Room`, `Message` and `Accounts` are generic: each game picks its own types for a message body, a player profile and a saved game. |
 | `internal/core/lobby` | The core. A `Hub` runs one game: it accepts connections, hands out room codes, and routes create, join and rejoin. It checks the protocol version and enforces the limits: rooms, connections, messages per 5 s and wrong codes. It drops silent and dead connections, and closes every room on shutdown. It knows no game. |
 | `internal/adapter/websocket` | HTTP and WebSocket (gorilla/websocket). It checks the site (`Origin`), answers plain HTTP with a status line, and turns each socket into a lobby session. |
-| `internal/adapter/sheets` | Player accounts in the Google Sheet the website uses, with the same requests and the same session tokens. |
+| `internal/adapter/sheets` | Player accounts in the Wordbound Google Sheet, with the same requests and the same session tokens as the website had. |
+| `internal/core/account` | Wordbound accounts: sign-up, login, load and save, with the checks on names, passwords and saves. |
+| `internal/adapter/accountapi` | The HTTP account API the game calls (`POST /wordbound/account`): CORS for `ALLOWED_ORIGINS`, the same JSON answers as the website's old `/api/wordbound/account`. |
 | `internal/games/wordbound` | The Wordbound plugin: rules, word lists, rooms, messages, and reading a saved adventure. |
+| `internal/games/snackrumble` | The Snack Rumble plugin: up to six players, same minigame and seed each round, points by place. Minigames run on the players' devices, which report their own scores, so the room only limits them. |
 | `cmd/server` | Wires it all up from a `.env` file and environment variables. |
 
-Each game has its own hub, mounted on its own path in `cmd/server/main.go`. Wordbound is the only game, so it
-serves every path, including `/`, and the website's current address keeps working.
+Each game has its own hub, mounted on its own path in `cmd/server/main.go`. Snack Rumble
+is on `/snackrumble`. Wordbound serves every other path, including `/`, so the website's current address keeps working. The Wordbound
+account API is on `/wordbound/account`.
 
 ## Messages
 
@@ -149,9 +153,9 @@ empty value in `.env` counts as unset. `.env` is git-ignored, so on Render the d
 | Variable | Default | Notes |
 |---|---|---|
 | `PORT` | `8787` | Render sets it. |
-| `ALLOWED_ORIGINS` | empty: any site | Websites that may connect, comma-separated, e.g. `https://example.com`. Set it in production. |
-| `WORDBOUND_SHEET_WEBAPP_URL` | empty: guests only | Wordbound accounts (Apps Script Web App). Use the same value as the website. |
-| `WORDBOUND_SHEET_TOKEN` | | Use the same value as the website. It also signs session tokens, so a different value logs everyone out of PvP. |
+| `ALLOWED_ORIGINS` | empty: any site | Websites that may connect or call the account API, comma-separated, e.g. `https://example.com`. Set it in production. |
+| `WORDBOUND_SHEET_WEBAPP_URL` | empty: guests only | Wordbound accounts (Apps Script Web App). |
+| `WORDBOUND_SHEET_TOKEN` | | The Web App's token. It also signs session tokens, so changing it logs everyone out. |
 
 Limits and timings are in `lobby.Defaults` and `wordbound.Defaults`.
 
@@ -169,8 +173,8 @@ WORDBOUND_SHEET_WEBAPP_URL=https://script.google.com/macros/s/.../exec
 WORDBOUND_SHEET_TOKEN=...
 ```
 
-On the website, either set `WORDBOUND_PVP_URL`, or leave it empty for local play (then the website uses
-`ws://localhost:8787`).
+The game (game-wordbound) finds the server on port 8787 by itself in development. For a build, set its
+`GAME_SERVER_URL`.
 
 ## Tests
 
@@ -185,15 +189,16 @@ go test -race ./...    # also checks for data races
   - reading a player's save
   - `TestSameResultsAsReference`: plays 250 words and compares damage, healing, poison and charms with numbers made by the reference (TypeScript) rules (`testdata/reference-words.csv`)
 - `core/lobby`: the core with a fake game and fake connections.
+- `core/account`: the checks on usernames, passwords and saves.
 
-Adapters (`internal/adapter/...`) have no unit tests, by design.
+Adapters (`internal/adapter/...`) have no unit tests, by design, except `accountapi`: it checks, with a fake Apps Script, that tokens and answers are exactly what the website gave, so moving accounts here logs nobody out.
 
 ## Deploy on Render
 
 1. Push this repository to GitHub.
 2. In the Render dashboard, choose **New → Blueprint** and pick the repository. `render.yaml` creates a free web service in Singapore.
 3. Fill in `ALLOWED_ORIGINS`, plus the two `WORDBOUND_SHEET_*` values if you want accounts and gold matches.
-4. When it's live, set the website's `WORDBOUND_PVP_URL` to `wss://<service>.onrender.com` (Cloud Run → Variables).
+4. When it's live, build the game with `GAME_SERVER_URL=https://<service>.onrender.com`, and put the game's address in `ALLOWED_ORIGINS`.
 
 The build runs every test first, so a failing test stops the deploy.
 

@@ -20,6 +20,18 @@ type Save struct {
 	Pets map[PetID]int `json:"pets"`
 	// The pet that comes along; "" for none.
 	Pet PetID `json:"pet"`
+	// The adventure's stats. Consumable items (heal, purity, swap) don't come along, so they aren't read.
+	Level int     `json:"level"`
+	MaxHP float64 `json:"maxHp"`
+	Power float64 `json:"power"`
+	Armor float64 `json:"armor"`
+	Crit  float64 `json:"crit"`
+	Luck  float64 `json:"luck"`
+}
+
+// stats is what a save brings to PvP besides charms and the pet.
+func stats(save Save) *Stats {
+	return &Stats{Level: save.Level, MaxHP: save.MaxHP, Power: save.Power, Armor: save.Armor, Crit: save.Crit, Luck: save.Luck}
 }
 
 // Profile is a logged-in player, as the server read them from their account.
