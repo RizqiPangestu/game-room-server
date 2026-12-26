@@ -1,0 +1,72 @@
+README.md
+  s_d70528063eb69a::t_8243d3577e11b2 34-36,38,41-43,156-158,176-177,192,194,201
+cmd/server/main.go
+  s_d70528063eb69a::t_c9cf3572978599 22,25,27,52-57,60-62,80,87
+internal/adapter/accountapi/handler.go
+  s_e600f60aba0da0::t_3b0388774a0aa3 1-197
+internal/adapter/accountapi/handler_test.go
+  s_e600f60aba0da0::t_5e7f13dc9cad6a 1-250
+internal/adapter/sheets/accounts.go
+  s_e600f60aba0da0::t_8af61b4148e1b3 34,36,38,169,176-177
+internal/adapter/sheets/book.go
+  s_e600f60aba0da0::t_293d0c0827f1fb 1-124
+internal/core/account/service.go
+  s_e600f60aba0da0::t_91f392df03018f 1-150
+internal/core/account/service_test.go
+  s_e600f60aba0da0::t_3303383d78b270 1-39
+internal/core/port/accounts.go
+  s_e600f60aba0da0::t_108d0dee5d12e4 1-36
+internal/games/snackrumble/config.go
+  s_d70528063eb69a::t_a613d8413d084f 1-30
+internal/games/snackrumble/data.go
+  s_d70528063eb69a::t_9f1aa4697d91a0 1-65
+internal/games/snackrumble/game.go
+  s_d70528063eb69a::t_958ff6fa3f1feb 1-63
+internal/games/snackrumble/protocol.go
+  s_d70528063eb69a::t_6412dbe91cd7fd 1-221
+internal/games/snackrumble/room.go
+  s_d70528063eb69a::t_a3fbdef05e9557 1-451
+internal/games/snackrumble/room_test.go
+  s_d70528063eb69a::t_640241e616cf38 1-251
+internal/games/wordbound/account.go
+  s_e600f60aba0da0::t_523851682f7ae8 23-34
+internal/games/wordbound/game.go
+  s_e600f60aba0da0::t_9a8de63f717b65 61-62,74,78
+internal/games/wordbound/match.go
+  s_e600f60aba0da0::t_26a487344688b0 12,40-54,59-74,101-103,145-146,170,201,287,329
+internal/games/wordbound/match_test.go
+  s_e600f60aba0da0::t_6543e5c889e966 465-513
+internal/games/wordbound/protocol_test.go
+  s_e600f60aba0da0::t_66256e3f9eedf8 143,152-155,163-166,179-184
+internal/games/wordbound/room.go
+  s_e600f60aba0da0::t_e3f44615266b5c 367
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.11",
+  "base_commit_sha": "d05fa6242b3eaee72f70f557c2ceb8df6db32dae",
+  "prompts": {},
+  "humans": {
+    "h_43b2e26a2f2c90": {
+      "author": "RizqiPangestu <pangestu.rizqi.pr@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d70528063eb69a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7ac97fed-b01d-45fa-a057-20d4f7d96c6a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "RizqiPangestu <pangestu.rizqi.pr@gmail.com>"
+    },
+    "s_e600f60aba0da0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e81d40fd-545a-4422-ba85-7e715e6e4a19",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "RizqiPangestu <pangestu.rizqi.pr@gmail.com>"
+    }
+  }
+}
